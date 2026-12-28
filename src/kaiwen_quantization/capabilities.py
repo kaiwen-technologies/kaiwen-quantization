@@ -108,11 +108,12 @@ def check(name: str, device: str) -> Capability:
         else:
             import torch
 
-            from .backends.pytorch import probe
+            from .backends.pytorch import may_crash, probe, probe_isolated
 
             if device == "cuda" and not torch.cuda.is_available():
                 raise RuntimeError("PyTorch reports no usable CUDA device")
-            probe(name, device)
+            run = probe_isolated if may_crash(name, device) else probe
+            run(name, device)
     except Exception as exc:
         return Capability(name, device, support, False, f"{type(exc).__name__}: {exc}")
     return Capability(name, device, support, True)

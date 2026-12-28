@@ -58,6 +58,9 @@ jobs:
         with:
           version: ${{ env.UV_VERSION }}
       - run: uv sync --locked --all-extras --python ${{ matrix.python }}
+      # Runners differ, and PyTorch picks its kernels by processor.
+      - name: Show the processor
+        run: uv run --no-sync python -c "import numpy; numpy.show_runtime(); import torch; print(torch.backends.cpu.get_cpu_capability()); from kaiwen_quantization.inspection import environment; print(environment())"
       - run: uv run --no-sync pytest --cov --cov-report=term
 
   lowest-versions:
