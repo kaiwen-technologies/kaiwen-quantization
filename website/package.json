@@ -21,6 +21,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "links": "node scripts/check-links.mjs",
+    "licenses": "node scripts/check-licenses.mjs",
     "test": "playwright test"
   },
   "devDependencies": {

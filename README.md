@@ -74,7 +74,7 @@ config = kq.RunConfig(method="torch-int8-weight-only")
 result = kq.quantize(MyModel(), config, "outputs/int8")
 ```
 
-Runnable versions are in [examples](examples), [recipes](recipes) and [notebooks](notebooks).
+Runnable versions are in [examples](https://github.com/kaiwen-technologies/kaiwen-quantization/tree/main/examples), [recipes](https://github.com/kaiwen-technologies/kaiwen-quantization/tree/main/recipes) and [notebooks](https://github.com/kaiwen-technologies/kaiwen-quantization/tree/main/notebooks).
 
 ## Methods
 
@@ -90,7 +90,7 @@ INT4, GPTQ, AWQ, GGUF, FP8 and quantization-aware training are not implemented. 
 
 ## Documentation
 
-The documentation source is in [website/src/content/docs](website/src/content/docs). It will be published at quantization.kaiwen.com.tr.
+The documentation source is in [website/src/content/docs](https://github.com/kaiwen-technologies/kaiwen-quantization/tree/main/website/src/content/docs). It will be published at quantization.kaiwen.com.tr.
 
 ## Development
 
@@ -99,8 +99,8 @@ uv sync --all-extras
 uv run pytest
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) covers all checks and the website. Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
+[CONTRIBUTING.md](https://github.com/kaiwen-technologies/kaiwen-quantization/blob/main/CONTRIBUTING.md) covers all checks and the website. Report vulnerabilities as described in [SECURITY.md](https://github.com/kaiwen-technologies/kaiwen-quantization/blob/main/SECURITY.md).
 
 ## License
 
-[Apache-2.0](LICENSE). Backends are separate packages with their own licenses. No model weights are included.
+[Apache-2.0](https://github.com/kaiwen-technologies/kaiwen-quantization/blob/main/LICENSE). Backends are separate packages with their own licenses. No model weights are included.
