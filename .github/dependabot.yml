@@ -10,8 +10,15 @@ updates:
     schedule: { interval: monthly }
     cooldown: { default-days: 7 }
     groups: { python: { patterns: ["*"] } }
+    ignore:
+      # New NumPy versions drop Python 3.11. uv locks one version per Python, Dependabot cannot.
+      - dependency-name: numpy
   - package-ecosystem: npm
     directory: /website
     schedule: { interval: monthly }
     cooldown: { default-days: 7 }
     groups: { website: { patterns: ["*"] } }
+    ignore:
+      # The Astro and ESLint tools do not work with TypeScript 7 yet.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
