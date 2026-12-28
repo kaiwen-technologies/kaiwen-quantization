@@ -5,9 +5,14 @@ section: Start
 order: 1
 ---
 
+import PackageLinks from "@/components/package-links.astro";
+
+<PackageLinks />
+
 Kaiwen Quantization is a small Python toolkit around existing quantization libraries. It adds the steps that are easy to skip: checking that the saved model reloads, comparing it with the original on the same inputs, and recording how it was made.
 
 ```bash
+pip install "kaiwen-quantization[onnx]"
 kquant quantize model.onnx --method onnx-dynamic-int8 --output outputs/int8
 ```
 

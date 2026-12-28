@@ -152,3 +152,9 @@ test("the header fits a narrow phone", async ({ page }) => {
     page.locator("header").getByRole("link", { name: "Kaiwen Quantization" }),
   ).toBeVisible();
 });
+
+test("the overview links to the package on PyPI", async ({ page }) => {
+  await page.goto("/");
+  const link = page.getByRole("main").getByRole("link", { name: /^PyPI \d+\.\d+\.\d+$/ });
+  await expect(link).toHaveAttribute("href", "https://pypi.org/project/kaiwen-quantization/");
+});

@@ -1,0 +1,20 @@
+---
+import GithubIcon from "@/components/github-icon.astro";
+import PypiIcon from "@/components/pypi-icon.astro";
+import { repository } from "@/lib/navigation";
+import { pypi, version } from "@/lib/package";
+
+const style =
+  "hover:bg-muted flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors";
+---
+
+<div class="flex flex-wrap gap-2">
+  <a href={pypi} class={style} data-plain>
+    <PypiIcon />
+    PyPI {version}
+  </a>
+  <a href={repository} class={style} data-plain>
+    <GithubIcon />
+    GitHub
+  </a>
+</div>

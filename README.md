@@ -4,6 +4,8 @@ Shrink ONNX and PyTorch models, measure what changed, and reject the result when
 
 Kaiwen Quantization is a small Python toolkit around ONNX Runtime and TorchAO. For every run it saves the quantized model, reloads it, compares it with the original on the same inputs, applies your limits, and records how the artifact was made.
 
+[PyPI](https://pypi.org/project/kaiwen-quantization/) | [Documentation](https://quantization.kaiwen.com.tr) | [Changelog](https://github.com/kaiwen-technologies/kaiwen-quantization/blob/main/CHANGELOG.md)
+
 **Status:** alpha, version 0.1.0. The API may change before 1.0.
 
 ## Install
