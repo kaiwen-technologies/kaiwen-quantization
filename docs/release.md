@@ -40,8 +40,6 @@ The workflow then runs these steps, and stops at the first failure:
 4. Upload the same files to PyPI
 5. Create the tag and the GitHub release with the same files
 
-For the first release, also change the installation instructions in `README.md`, the website and the notebooks to use PyPI.
-
 ## When something goes wrong
 
 - **Before the PyPI upload:** if the cause was temporary, choose "Re-run failed jobs". Otherwise fix the problem and use a new version, because TestPyPI keeps the old files.

@@ -4,14 +4,14 @@ Shrink ONNX and PyTorch models, measure what changed, and reject the result when
 
 Kaiwen Quantization is a small Python toolkit around ONNX Runtime and TorchAO. For every run it saves the quantized model, reloads it, compares it with the original on the same inputs, applies your limits, and records how the artifact was made.
 
-**Status:** alpha, version 0.1.0. Not on PyPI yet. The API may change before 1.0.
+**Status:** alpha, version 0.1.0. The API may change before 1.0.
 
 ## Install
 
 Python 3.11 to 3.14, Windows or Linux.
 
 ```bash
-pip install "kaiwen-quantization[onnx] @ git+https://github.com/kaiwen-technologies/kaiwen-quantization@main"
+pip install "kaiwen-quantization[onnx]"
 ```
 
 Use the `torch` extra for PyTorch, or `onnx,torch` for both. Then check your machine:
@@ -90,7 +90,7 @@ INT4, GPTQ, AWQ, GGUF, FP8 and quantization-aware training are not implemented. 
 
 ## Documentation
 
-The documentation source is in [website/src/content/docs](https://github.com/kaiwen-technologies/kaiwen-quantization/tree/main/website/src/content/docs). It will be published at quantization.kaiwen.com.tr.
+The documentation is at [quantization.kaiwen.com.tr](https://quantization.kaiwen.com.tr). Its source is in [website/src/content/docs](https://github.com/kaiwen-technologies/kaiwen-quantization/tree/main/website/src/content/docs).
 
 ## Development
 
