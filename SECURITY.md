@@ -6,9 +6,13 @@ Only the latest version receives fixes.
 
 ## Reporting a vulnerability
 
-Please do not open a public issue. Use [private vulnerability reporting](https://github.com/kaiwen-technologies/kaiwen-quantization/security/advisories/new) on GitHub. If that page is not available, open an issue that asks for a private contact and contains no details.
+Please do not open a public issue. Use [private vulnerability reporting](https://github.com/kaiwen-technologies/kaiwen-quantization/security/advisories/new) on GitHub.
 
 Include the version, the steps to reproduce, and the impact you expect. Remove private models, data and credentials.
+
+## Checking a download
+
+Releases are built and uploaded by the [release workflow](https://github.com/kaiwen-technologies/kaiwen-quantization/blob/main/.github/workflows/release.yml), without stored passwords or tokens. PyPI and the GitHub release contain the same files, and each GitHub release lists their checksums in `SHA256SUMS`.
 
 ## What the toolkit protects against
 
