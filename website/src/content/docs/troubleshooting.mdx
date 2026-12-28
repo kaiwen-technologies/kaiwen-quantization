@@ -48,7 +48,7 @@ The values exceed the range of the format. FP16 only reaches 65,504. Use BF16, o
 
 ## "PyTorch fails with torch-bf16 on this processor"
 
-PyTorch crashed in a test run of this method, so it is not used. This was seen with BF16 on Windows with an Intel Xeon Platinum 8573C and PyTorch 2.16. Use `torch-fp16` or an INT8 method.
+PyTorch crashed in a test run of this method, so it is not used. This was seen with BF16 and PyTorch 2.16 on a Windows virtual machine with an Intel Xeon Platinum 8573C, but not on every machine with that processor. Use `torch-fp16` or an INT8 method.
 
 ## "this configuration runs Python code"
 

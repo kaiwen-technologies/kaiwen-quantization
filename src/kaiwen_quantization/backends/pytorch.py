@@ -346,8 +346,9 @@ def probe(method: str, device: str) -> None:
 def may_crash(method: str, device: str) -> bool:
     """Whether the probe could end the process instead of raising.
 
-    On Windows with an Intel Xeon Platinum 8573C, PyTorch 2.16 runs an illegal instruction in BF16
-    layers. PyTorch does not report this in advance, so every AVX-512 processor is checked.
+    PyTorch 2.16 ended with an illegal instruction in a BF16 layer on a Windows virtual machine with
+    an Intel Xeon Platinum 8573C. Another machine with that processor worked, so the model name is
+    no reliable sign, and every AVX-512 processor is checked.
     """
     return (
         sys.platform == "win32"
