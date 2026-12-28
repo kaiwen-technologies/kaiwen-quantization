@@ -17,6 +17,8 @@ import MethodsTable from "@/components/methods-table.astro";
 
 `kquant doctor` adds what your own machine can do.
 
+Known problem: PyTorch crashed twice in `torch-bf16` tests on Windows servers, and the cause is not known. Where this is possible, the toolkit first tries FP16 and BF16 in a second process and refuses the method if that crashes.
+
 ## Versions
 
 | Component    | Lowest tested | Highest tested |
@@ -33,12 +35,12 @@ Newer versions are allowed but not yet tested.
 
 ## Platforms
 
-| Platform           | Status                                            |
-| ------------------ | ------------------------------------------------- |
-| Windows, x86-64    | Tested                                            |
-| Linux, x86-64      | Tested                                            |
-| Google Colab       | Notebooks tested locally, not on Google's servers |
-| macOS, ARM, mobile | Not tested                                        |
+| Platform           | Status                                             |
+| ------------------ | -------------------------------------------------- |
+| Windows, x86-64    | Tested                                             |
+| Linux, x86-64      | Tested                                             |
+| Google Colab       | Notebooks tested on Linux, not on Google's servers |
+| macOS, ARM, mobile | Not tested                                         |
 
 An ONNX file that runs on a desktop may still use operators that a mobile runtime lacks. Test on the device.
 
