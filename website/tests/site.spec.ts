@@ -64,8 +64,11 @@ for (const theme of ["light", "dark"] as const) {
 test("search opens with the keyboard and leads to a page", async ({ page }) => {
   await open(page, "/");
   const dialog = page.getByRole("dialog", { name: "Search documentation" });
-  await page.keyboard.press("Control+k");
-  await expect(dialog).toBeVisible();
+  // React adds the key listener shortly after the island counts as ready.
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await page.keyboard.press("Control+k");
+    await expect(dialog).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 5000 });
   await page.keyboard.type("percentile");
   await expect(dialog.getByRole("option").first()).toBeVisible();
   await expect(dialog.getByRole("option", { name: /calibration/i }).first()).toBeVisible();
