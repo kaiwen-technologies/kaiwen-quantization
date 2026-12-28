@@ -1,4 +1,5 @@
 import json
+import subprocess
 from dataclasses import replace
 
 import numpy as np
@@ -11,6 +12,7 @@ from kaiwen_quantization import (
     RunConfig,
     UnsupportedError,
     ValidationError,
+    capabilities,
     compare,
     inspect,
     load,
@@ -26,11 +28,20 @@ from safetensors import safe_open
 
 from tests.fixtures.torch_models import ClassifierAdapter, LanguageModelAdapter
 
+
+def require_half_precision(method):
+    """Skip only where PyTorch itself crashes, which the isolated probe has shown."""
+    reason = capabilities.check(method, "cpu").reason
+    if "PyTorch fails with" in reason:
+        pytest.skip(reason)
+
+
 METHODS = {"torch-int8-weight-only": 0.4, "torch-fp16": 0.55, "torch-bf16": 0.55}
 
 
 @pytest.mark.parametrize("method", METHODS)
 def test_quantize_reload_and_pass_gates(tmp_path, fast, method):
+    require_half_precision(method)
     adapter = ClassifierAdapter()
     gates = GateConfig(
         max_size_ratio=METHODS[method], metrics={"accuracy": MetricGate(max_decrease=0.01)}
@@ -52,6 +63,7 @@ def test_quantize_reload_and_pass_gates(tmp_path, fast, method):
 
 @pytest.mark.parametrize("method", METHODS)
 def test_tied_weights_state_and_reload(tmp_path, fast, method):
+    require_half_precision(method)
     adapter = LanguageModelAdapter()
     result = quantize(adapter, RunConfig(method=method, benchmark=fast), tmp_path / "out")
     assert result.status == "unverified"
@@ -152,3 +164,21 @@ def test_cuda(tmp_path, fast, method):
         assert result.manifest["provider"].startswith("cuda")
         assert result.report["benchmark"]["candidate"]["peak_device_bytes"] > 0
         assert result.report["fidelity"]["worst_sqnr_db"] > 20
+
+
+def test_crashing_kernel_is_reported_as_unavailable(tmp_path, fast, monkeypatch):
+    from kaiwen_quantization.backends import pytorch
+
+    if not pytorch.may_crash("torch-bf16", "cpu"):
+        pytorch.probe_isolated("torch-bf16", "cpu")  # the real second process works
+    crashed = subprocess.CompletedProcess([], 0xC000001D, "", "")
+    monkeypatch.setattr(pytorch, "may_crash", lambda method, device: method == "torch-bf16")
+    monkeypatch.setattr(pytorch.subprocess, "run", lambda *args, **kwargs: crashed)
+    capabilities.check.cache_clear()
+    try:
+        with pytest.raises(UnsupportedError, match="0xc000001d"):
+            quantize(ClassifierAdapter(), RunConfig("torch-bf16", benchmark=fast), tmp_path / "out")
+        assert capabilities.check("torch-fp16", "cpu").available
+    finally:
+        capabilities.check.cache_clear()
+    assert not (tmp_path / "out").exists()

@@ -6,6 +6,8 @@ import copy
 import hashlib
 import json
 import logging
+import subprocess
+import sys
 import warnings
 from collections import Counter
 from collections.abc import Iterator, Mapping
@@ -327,13 +329,41 @@ class PyTorchBackend(Backend[TorchModel]):
 
 
 def probe(method: str, device: str) -> None:
-    """Run one tiny layer with the method on the device. Raises when it does not work."""
-    model = torch.nn.Sequential(torch.nn.Linear(8, 8)).to(device).eval()
-    values = torch.ones(1, 8, device=device)
-    if method in DTYPES:
-        model, values = model.to(DTYPES[method]), values.to(DTYPES[method])
-    else:
-        quantize_(model, Int8WeightOnlyConfig())
-    with torch.inference_mode():
-        if not torch.isfinite(model(values)).all():
-            raise RuntimeError("non-finite output")
+    """Run small layers with the method on the device. Raises when they do not work."""
+    # PyTorch picks its kernels by size, so one tiny layer would miss some of them.
+    for rows, inputs, outputs in ((1, 8, 8), (4, 32, 256), (400, 32, 256), (400, 256, 4)):
+        model = torch.nn.Sequential(torch.nn.Linear(inputs, outputs)).to(device).eval()
+        values = torch.ones(rows, inputs, device=device)
+        if method in DTYPES:
+            model, values = model.to(DTYPES[method]), values.to(DTYPES[method])
+        else:
+            quantize_(model, Int8WeightOnlyConfig())
+        with torch.inference_mode():
+            if not torch.isfinite(model(values)).all():
+                raise RuntimeError("non-finite output")
+
+
+def may_crash(method: str, device: str) -> bool:
+    """Whether the probe could end the process instead of raising.
+
+    On Windows with an Intel Xeon Platinum 8573C, PyTorch 2.16 runs an illegal instruction in BF16
+    layers. PyTorch does not report this in advance, so every AVX-512 processor is checked.
+    """
+    return (
+        sys.platform == "win32"
+        and device == "cpu"
+        and method in DTYPES
+        and torch.backends.cpu.get_cpu_capability().startswith("AVX512")
+    )
+
+
+def probe_isolated(method: str, device: str) -> None:
+    """Run the probe in a second process, so that a crash there becomes an error here."""
+    code = f"from {__name__} import probe; probe({method!r}, {device!r})"
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-P", "-c", code], capture_output=True, text=True, timeout=300, check=False
+    )
+    if result.returncode:
+        lines = result.stderr.strip().splitlines()
+        detail = lines[-1] if lines else f"exit code {result.returncode & 0xFFFFFFFF:#x}"
+        raise RuntimeError(f"PyTorch fails with {method} on this processor ({detail})")
