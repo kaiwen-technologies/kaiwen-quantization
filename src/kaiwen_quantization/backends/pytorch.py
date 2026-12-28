@@ -319,7 +319,11 @@ class PyTorchBackend(Backend[TorchModel]):
             adapter.load_state(model, load_state(path))
         except (RuntimeError, KeyError) as exc:
             raise ValidationError(f"weights do not fit the model: {exc}") from exc
-        return TorchRunner(adapter, model.eval().to(config.device), config.device, dtype)
+        model.eval().to(config.device)
+        for module in model.modules():
+            if isinstance(module, torch.nn.RNNBase):
+                module.flatten_parameters()  # assigning weights splits cuDNN's buffer
+        return TorchRunner(adapter, model, config.device, dtype)
 
 
 def probe(method: str, device: str) -> None:

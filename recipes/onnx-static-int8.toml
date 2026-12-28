@@ -1,0 +1,39 @@
+# Static INT8 (QDQ). Run examples/onnx_classifier.py once to create the files.
+#   kquant quantize recipes/onnx-static-int8.toml
+schema_version = 1
+
+[model]
+path = "../outputs/onnx/model.onnx"
+
+[model.shapes]
+features = [1, 256]
+
+[quantization]
+method = "onnx-static-int8"
+per_channel = true
+
+[calibration]
+data = "../outputs/onnx/calibration.npz"
+batch_size = 16
+method = "minmax"
+
+[evaluation]
+data = "../outputs/onnx/evaluation.npz"
+batch_size = 100
+labels = "labels"
+
+[runtime]
+threads = 1
+
+[benchmark]
+warmup = 20
+iterations = 400
+
+[gates]
+max_size_ratio = 0.3
+
+[gates.metrics.accuracy]
+max_decrease = 0.01
+
+[output]
+directory = "../outputs/onnx/recipe-static-int8"

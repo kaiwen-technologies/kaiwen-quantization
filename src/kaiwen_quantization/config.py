@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import os
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -236,7 +237,7 @@ def _reference(value: str | None, base: Path) -> str | None:
     if value is None:
         return None
     target, _, attribute = value.rpartition(":")
-    return f"{base / target}:{attribute}" if target.endswith(".py") else value
+    return f"{os.path.normpath(base / target)}:{attribute}" if target.endswith(".py") else value
 
 
 def load_config(path: str | Path) -> FileConfig:
@@ -260,7 +261,11 @@ def load_config(path: str | Path) -> FileConfig:
     }  # fmt: skip
     unknown = sorted(set(data) - known)
     _require(not unknown, f"unknown table(s): {', '.join(unknown)}")
+    # normpath keeps "recipes/../outputs" out of messages without following symlinks.
     base = path.resolve().parent
+
+    def anchored(value: str | None) -> Path | None:
+        return Path(os.path.normpath(base / value)) if value else None
 
     model = _table(data, "model")
     calibration = _table(data, "calibration")
@@ -276,13 +281,13 @@ def load_config(path: str | Path) -> FileConfig:
     state = _table(model, "state")
     _require(all(isinstance(v, str) for v in state.values()), "model.state values must be strings")
     source_table: dict[str, Any] = {
-        "path": base / model_path if model_path else None,
+        "path": anchored(model_path),
         "factory": _reference(_string(model, "factory", "model"), base),
         "shapes": shapes,
         "state": state,
-        "calibration_data": base / calibration_data if calibration_data else None,
+        "calibration_data": anchored(calibration_data),
         "calibration_batch_size": calibration.pop("batch_size", 1),
-        "evaluation_data": base / evaluation_data if evaluation_data else None,
+        "evaluation_data": anchored(evaluation_data),
         "evaluation_batch_size": evaluation.pop("batch_size", 1),
         "evaluation_labels": evaluation.pop("labels", "labels"),
         "evaluation_output": evaluation.pop("output", None),
@@ -331,5 +336,5 @@ def load_config(path: str | Path) -> FileConfig:
     return FileConfig(
         source=_build(SourceConfig, source_table, "model/calibration/evaluation"),
         run=run,
-        output=base / directory if directory else None,
+        output=anchored(directory),
     )

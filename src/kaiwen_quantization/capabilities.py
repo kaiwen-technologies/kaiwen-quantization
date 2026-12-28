@@ -60,21 +60,21 @@ METHODS: dict[str, Method] = {
             "pytorch",
             "int8 weights, floating-point activations",
             "nn.Linear layers through TorchAO.",
-            {"cpu": "tested", "cuda": "untested"},
+            {"cpu": "tested", "cuda": "experimental"},
         ),
         Method(
             "torch-fp16",
             "pytorch",
             "float16",
             "Whole-model conversion.",
-            {"cpu": "tested", "cuda": "untested"},
+            {"cpu": "tested", "cuda": "experimental"},
         ),
         Method(
             "torch-bf16",
             "pytorch",
             "bfloat16",
             "Whole-model conversion.",
-            {"cpu": "tested", "cuda": "untested"},
+            {"cpu": "tested", "cuda": "experimental"},
         ),
     )
 }

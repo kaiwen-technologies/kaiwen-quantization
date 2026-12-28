@@ -102,7 +102,7 @@ def evaluate_gates(config: GateConfig, observed: Measurements) -> list[GateResul
                 results.append(_upper(name, "quality", current[metric], limit))
             else:
                 change = current[metric] - before[metric]
-                change = change if rule == "max_increase" else -change
+                change = change if rule == "max_increase" else 0.0 - change
                 results.append(_upper(name, "quality", change, limit))
     return results
 
