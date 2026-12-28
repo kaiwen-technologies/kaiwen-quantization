@@ -3,7 +3,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Six neutral values. There is no accent color, so state never depends on hue. */
+/* The interface is neutral. Only code uses color, so state never depends on hue. */
 :root {
   --paper-0: oklch(1 0 0);
   --ink-100: oklch(0.9612 0 0);
@@ -19,6 +19,14 @@
   --surface: var(--ink-100);
   --hairline: oklch(0.9 0 0);
   --control: var(--ink-600);
+  --scrollbar: oklch(0.8 0 0);
+  --scrollbar-hover: oklch(0.62 0 0);
+
+  --code-keyword: oklch(0.48 0.19 300);
+  --code-string: oklch(0.46 0.11 150);
+  --code-function: oklch(0.48 0.16 255);
+  --code-constant: oklch(0.5 0.14 45);
+  --code-comment: oklch(0.5 0.02 255);
   color-scheme: light;
 }
 
@@ -30,6 +38,14 @@
   --surface: oklch(0.225 0 0);
   --hairline: var(--ink-800);
   --control: var(--ink-300);
+  --scrollbar: oklch(0.38 0 0);
+  --scrollbar-hover: oklch(0.55 0 0);
+
+  --code-keyword: oklch(0.78 0.13 305);
+  --code-string: oklch(0.82 0.13 150);
+  --code-function: oklch(0.79 0.11 250);
+  --code-constant: oklch(0.81 0.12 65);
+  --code-comment: oklch(0.7 0.02 255);
   color-scheme: dark;
 }
 
@@ -96,19 +112,45 @@
   }
 }
 
-/* Monochrome syntax highlighting: weight and tone instead of hue. */
+/* Thin scrollbars without arrows. Firefox has no pseudo-elements, so it gets the standard form. */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 9999px;
+  background: var(--scrollbar) content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-hover);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
+  }
+}
+
 :root {
   --astro-code-foreground: var(--foreground);
   --astro-code-background: var(--surface);
-  --astro-code-token-comment: var(--muted-foreground);
-  --astro-code-token-constant: var(--foreground);
-  --astro-code-token-string: var(--muted-foreground);
-  --astro-code-token-string-expression: var(--muted-foreground);
-  --astro-code-token-keyword: var(--foreground);
+  --astro-code-token-comment: var(--code-comment);
+  --astro-code-token-constant: var(--code-constant);
+  --astro-code-token-string: var(--code-string);
+  --astro-code-token-string-expression: var(--code-string);
+  --astro-code-token-keyword: var(--code-keyword);
   --astro-code-token-parameter: var(--foreground);
-  --astro-code-token-function: var(--foreground);
+  --astro-code-token-function: var(--code-function);
   --astro-code-token-punctuation: var(--secondary-foreground);
-  --astro-code-token-link: var(--foreground);
+  --astro-code-token-link: var(--code-function);
 }
 
 @layer components {
@@ -156,9 +198,6 @@
   }
   .prose pre {
     @apply overflow-x-auto rounded-lg p-4 font-mono text-sm leading-6;
-  }
-  .prose pre code span[style*="token-keyword"] {
-    font-weight: 600;
   }
   .prose .table-scroll {
     @apply overflow-x-auto;

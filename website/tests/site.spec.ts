@@ -44,7 +44,13 @@ test("unknown addresses show the 404 page", async ({ page }) => {
 for (const theme of ["light", "dark"] as const) {
   test(`has no accessibility violations in the ${theme} theme`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
-    for (const route of ["/", "/quickstart/", "/reference/compatibility/", "/reference/api/"]) {
+    for (const route of [
+      "/",
+      "/quickstart/",
+      "/guides/custom-adapters/",
+      "/reference/compatibility/",
+      "/reference/api/",
+    ]) {
       await page.goto(route);
       await expect(
         page.getByRole("button", { name: "Copy code" }).or(page.locator("h1")).first(),
@@ -132,4 +138,14 @@ test("table of contents links to headings", async ({ page, isMobile }) => {
   await toc.getByRole("link", { name: "In automation" }).click();
   await expect(page).toHaveURL(/#in-automation$/);
   await expect(page.getByRole("heading", { name: "In automation" })).toBeInViewport();
+});
+
+test("the header fits a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, "/");
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(320);
+  await expect(
+    page.locator("header").getByRole("link", { name: "Kaiwen Quantization" }),
+  ).toBeVisible();
 });
