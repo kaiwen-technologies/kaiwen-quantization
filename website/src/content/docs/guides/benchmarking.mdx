@@ -1,0 +1,45 @@
+---
+title: Benchmarking
+description: How timings are taken, and how to get numbers you can trust.
+section: Guides
+order: 5
+---
+
+`quantize`, `compare` and `auto` time both models. To measure one model alone, use:
+
+```bash
+kquant benchmark model.onnx --iterations 200 --threads 4
+```
+
+## What is measured
+
+- **p50 and p95 latency** of single runs, after a warmup.
+- **Load time** and the **first run**, which are often slower than later ones.
+- **Memory** growth of the process while loading. It is sampled every few milliseconds, so treat it as an estimate.
+- **Peak GPU memory** on CUDA, as reported by PyTorch.
+
+The two models take turns in rounds. If the processor slows down as it heats up, both are affected.
+
+Timing includes the conversion from and to NumPy arrays, for both models alike.
+
+## Getting stable numbers
+
+1. Set `--threads`. By default the libraries pick a number, and on processors with fast and slow cores that choice can be several times slower than a smaller one.
+2. Close other programs and use mains power on a laptop.
+3. Use inputs of realistic size. For ONNX files with flexible dimensions, set them under `[model.shapes]`; otherwise each one becomes 1.
+4. Run it more than once. If the difference between runs is as large as the difference between models, there is no result yet.
+
+## A measured example
+
+The example models from this repository, on a laptop with an Intel Core i5-12450H and Windows 11. Other programs were running, so take the direction from this table, not the exact figures.
+
+| Model and method              | Size    | p50 latency | Accuracy |
+| ----------------------------- | ------- | ----------- | -------- |
+| ONNX classifier, original     | 2.18 MB | 0.092 ms    | 92.0%    |
+| `onnx-static-int8`            | 0.56 MB | 0.042 ms    | 91.9%    |
+| PyTorch transformer, original | 4.27 MB | 2.19 ms     | 92.0%    |
+| `torch-int8-weight-only`      | 2.29 MB | 3.23 ms     | 91.8%    |
+
+Static INT8 made the ONNX model about twice as fast. Weight-only INT8 made the PyTorch model smaller and slower.
+
+Both models are small and synthetic. They show that the measurements work, not what your model will do. A desktop result also says nothing about a phone.

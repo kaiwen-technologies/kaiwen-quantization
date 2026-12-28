@@ -1,0 +1,92 @@
+---
+title: Custom adapters
+description: Describe any PyTorch module, or an ONNX model with special needs, in a few methods.
+section: Guides
+order: 2
+---
+
+import { Code } from "astro:components";
+
+import example from "../../../../../examples/custom_torch.py?raw";
+
+An adapter tells the toolkit how to create your model, what goes in, and how good the output is. The toolkit never guesses an architecture from a checkpoint.
+
+## A minimal adapter
+
+```python
+import numpy as np
+import kaiwen_quantization as kq
+
+
+class MyModel(kq.TorchModel):
+    name = "my-model"
+    output_names = ("logits",)
+
+    def build(self):
+        model = Network()
+        model.load_state_dict(load_file("weights.safetensors"))
+        return model
+
+    def example_inputs(self):
+        return {"features": np.zeros((1, 50, 40), dtype=np.float32)}
+```
+
+Input names are passed to `forward` as keyword arguments. Pass the class to the command line, or an instance to Python:
+
+```bash
+kquant quantize my_model.py:MyModel --method torch-int8-weight-only --output outputs/int8
+```
+
+## Adding evaluation
+
+`evaluate` receives a function that maps inputs to outputs, both as NumPy arrays. It is called once with the original model and once with the quantized one.
+
+```python
+def evaluate(self, predict):
+    hypotheses = [decode(predict({"features": x})["logits"]) for x in self.audio]
+    return {"wer": wer(self.references, hypotheses)}
+```
+
+Return any numbers you like and set limits on them in the [gates](/guides/evaluation/). Metrics for speech, classification and audio are [included](/reference/api/#metrics). For others, such as mAP, call the library you already use.
+
+## Unusual inputs and outputs
+
+Override `forward` when the model does not take plain keyword arguments, and return a tensor, a tuple or a dictionary of tensors.
+
+```python
+def forward(self, model, inputs):
+    result = model(inputs["audio"], lengths=inputs["lengths"].tolist())
+    return {"tokens": result.tokens, "scores": result.scores}
+```
+
+## Streaming models
+
+Map each state output to the input that receives it in the next step:
+
+```python
+class StreamingModel(kq.TorchModel):
+    output_names = ("logits", "state_out")
+    state = {"state_out": "state_in"}
+```
+
+Validation then runs several steps, feeds the state back, and fails if its shape or type changed. For ONNX files, use a `[model.state]` table with the same mapping.
+
+## Custom saving and loading
+
+Artifacts contain the tensors from `state_dict()`. Override `state_dict` and `load_state` together if your model needs something else. Tensors shared between layers are stored once.
+
+## Hugging Face models
+
+`examples/huggingface_bert.py` wraps a Transformers model. For a real checkpoint, pin the revision and keep both safety options:
+
+```python
+AutoModelForSequenceClassification.from_pretrained(
+    "org/model", revision="<commit>", use_safetensors=True, trust_remote_code=False
+)
+```
+
+This adapter was run with Transformers 5.27 and a randomly initialized BERT. Other architectures may need their own `forward`.
+
+## Complete example
+
+<Code code={example} lang="python" theme="css-variables" />

@@ -1,0 +1,84 @@
+---
+title: Quickstart
+description: Quantize a small ONNX model with calibration data and an accuracy limit.
+section: Start
+order: 3
+---
+
+import { Code } from "astro:components";
+
+import recipe from "../../../../recipes/onnx-static-int8.toml?raw";
+
+This walk-through uses files from the repository, so clone it first.
+
+```bash
+git clone https://github.com/kaiwen-technologies/kaiwen-quantization
+cd kaiwen-quantization
+pip install ".[onnx]"
+```
+
+## 1. Create a model and data
+
+```bash
+python examples/onnx_classifier.py
+```
+
+The script generates a classifier with synthetic data in `outputs/onnx` and quantizes it once. The next steps repeat that from the command line.
+
+## 2. Look at the model
+
+```bash
+kquant inspect outputs/onnx/model.onnx
+```
+
+The output lists inputs, outputs, operators, and the layers each method can quantize.
+
+## 3. Describe the run
+
+This is `recipes/onnx-static-int8.toml`. Paths are relative to the file.
+
+<Code code={recipe} lang="toml" theme="css-variables" />
+
+## 4. Check the plan
+
+```bash
+kquant plan recipes/onnx-static-int8.toml
+```
+
+Nothing is written. You see the selected layers, the estimated size and the metrics that will be checked.
+
+## 5. Quantize
+
+```bash
+kquant quantize recipes/onnx-static-int8.toml
+```
+
+The command prints both models side by side and ends with a status. It exits with code 3 when a limit is broken, so it can stop a build.
+
+## 6. Use the result
+
+```bash
+kquant verify outputs/onnx/recipe-static-int8
+```
+
+The model is a normal ONNX file and needs nothing from this toolkit at run time:
+
+```python
+import numpy as np
+import onnxruntime as ort
+
+session = ort.InferenceSession("outputs/onnx/recipe-static-int8/model.onnx")
+logits = session.run(None, {"features": np.zeros((1, 256), np.float32)})[0]
+```
+
+## The same run in Python
+
+```python
+import kaiwen_quantization as kq
+
+config = kq.load_config("recipes/onnx-static-int8.toml")
+model = kq.adapter_from_config(config.source)
+result = kq.quantize(model, config.run, "outputs/onnx/from-python")
+
+print(result.status, result.report["size"]["ratio"])
+```

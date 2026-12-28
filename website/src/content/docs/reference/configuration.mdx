@@ -1,0 +1,95 @@
+---
+title: Configuration file
+description: Every table and key accepted in a TOML configuration.
+section: Reference
+order: 3
+---
+
+Relative paths start from the directory of the file. Unknown tables and keys are errors.
+
+```toml
+schema_version = 1
+```
+
+## `[model]`
+
+| Key       | Type   | Meaning                                                 |
+| --------- | ------ | ------------------------------------------------------- |
+| `path`    | string | ONNX file                                               |
+| `factory` | string | `file.py:name` or `module:name` that returns an adapter |
+
+Set exactly one of them. A factory defines its own inputs, state, calibration and evaluation, so the related keys are not allowed next to it.
+
+- `[model.shapes]` sets input shapes for ONNX files, for example `features = [1, 80, 100]`. Dimensions without a value become 1. The generated inputs are random numbers for floats and zeros for integers.
+- `[model.state]` maps state outputs to inputs for streaming models, for example `h_out = "h_in"`.
+
+## `[quantization]`
+
+| Key              | Default | Meaning                                                    |
+| ---------------- | ------- | ---------------------------------------------------------- |
+| `method`         | none    | One of the [methods](/reference/compatibility/)            |
+| `exclude`        | `[]`    | Name patterns of layers to keep in float32                 |
+| `per_channel`    | `false` | ONNX: one scale per channel                                |
+| `reduce_range`   | `false` | ONNX: 7-bit weights, for older x86 processors without VNNI |
+| `optimize_graph` | `true`  | Static INT8: simplify the graph first                      |
+
+## `[calibration]`
+
+| Key           | Default    | Meaning                             |
+| ------------- | ---------- | ----------------------------------- |
+| `data`        | none       | `.npz` file                         |
+| `batch_size`  | `1`        | Samples per run                     |
+| `max_batches` | `128`      | Upper limit                         |
+| `method`      | `"minmax"` | `minmax`, `percentile` or `entropy` |
+
+## `[evaluation]`
+
+| Key          | Default      | Meaning                                         |
+| ------------ | ------------ | ----------------------------------------------- |
+| `data`       | none         | Labelled `.npz` file for classification         |
+| `labels`     | `"labels"`   | Name of the label array                         |
+| `output`     | first output | Model output with the class scores              |
+| `batch_size` | `1`          | Samples per run                                 |
+| `evaluator`  | none         | `file.py:name` of a function, instead of `data` |
+
+## `[gates]`
+
+| Key                 | Meaning                                              |
+| ------------------- | ---------------------------------------------------- |
+| `max_size_mb`       | Size in millions of bytes                            |
+| `max_size_ratio`    | Size relative to the original                        |
+| `max_latency_ratio` | Median latency relative to the original              |
+| `min_coverage`      | Share of converted weights, from 0 to 1              |
+| `min_sqnr_db`       | Output similarity on the example inputs, in decibels |
+
+`[gates.metrics.<name>]` accepts `max_increase`, `max_decrease`, `min` and `max`.
+
+## `[benchmark]`
+
+| Key          | Default | Meaning                         |
+| ------------ | ------- | ------------------------------- |
+| `warmup`     | `5`     | Untimed runs before each round  |
+| `iterations` | `50`    | Timed runs per model            |
+| `rounds`     | `2`     | How often the models take turns |
+
+## `[auto]`
+
+| Key              | Default        | Meaning             |
+| ---------------- | -------------- | ------------------- |
+| `candidates`     | all that apply | Methods to try      |
+| `max_candidates` | `4`            | At most 16          |
+| `time_budget_s`  | `900`          | Seconds             |
+| `objective`      | `"size"`       | `size` or `latency` |
+
+## `[runtime]`
+
+| Key       | Default         | Meaning               |
+| --------- | --------------- | --------------------- |
+| `device`  | `"cpu"`         | `cpu` or `cuda`       |
+| `threads` | library default | CPU threads per model |
+
+## `[output]`
+
+| Key         | Meaning                                                |
+| ----------- | ------------------------------------------------------ |
+| `directory` | New directory for the result. `--output` overrides it. |

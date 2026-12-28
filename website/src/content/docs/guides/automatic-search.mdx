@@ -1,0 +1,40 @@
+---
+title: Automatic search
+description: Try several methods within fixed limits and keep the best one that passes.
+section: Guides
+order: 6
+---
+
+import { Code } from "astro:components";
+
+import recipe from "../../../../../recipes/auto-torch.toml?raw";
+
+`kquant auto` runs the normal workflow for each candidate and applies the same gates.
+
+<Code code={recipe} lang="toml" theme="css-variables" />
+
+```bash
+kquant auto recipes/auto-torch.toml --trust-code
+```
+
+## Rules
+
+- Only methods in the [compatibility matrix](/reference/compatibility/) are tried. Without a `candidates` list, that means every method for your model type. Static quantization joins only when there is calibration data.
+- At least one task metric needs a limit. Without one, no candidate could be verified.
+- A candidate wins only if it passes every gate. If none does, there is no winner and the exit code is 3.
+- `objective` decides between passing candidates: the smallest file, or the lowest median latency.
+
+With `objective = "size"`, a slower model can win. Add `max_latency_ratio` under `[gates]` if that is not acceptable.
+
+## Limits
+
+| Setting          | Effect                                                                        |
+| ---------------- | ----------------------------------------------------------------------------- |
+| `max_candidates` | More candidates than this is an error.                                        |
+| `time_budget_s`  | Checked before each candidate starts. A running candidate is not interrupted. |
+
+A candidate is skipped when free memory is below three times the model size. This check is a rough estimate.
+
+## Output
+
+The directory holds `report.json` and `report.md` with every attempt, including failures and their reasons. The winner is in a subdirectory named after its method, as a complete [artifact](/guides/artifacts/). Other candidates are deleted.

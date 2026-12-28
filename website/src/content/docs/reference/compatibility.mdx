@@ -1,0 +1,51 @@
+---
+title: Compatibility
+description: What is tested, what is experimental, and what does not exist.
+section: Reference
+order: 4
+---
+
+import MethodsTable from "@/components/methods-table.astro";
+
+## Methods
+
+<MethodsTable />
+
+- **Tested**: quantized, saved, reloaded and compared by the automated tests.
+- **Experimental**: worked in manual tests on a single machine. For CUDA that was a GeForce RTX 4050 Laptop GPU with PyTorch 2.16 and CUDA 13.2, using small models.
+- **Unsupported**: refused with an error. There is no silent switch to the CPU.
+
+`kquant doctor` adds what your own machine can do.
+
+## Versions
+
+| Component    | Lowest tested | Highest tested |
+| ------------ | ------------- | -------------- |
+| Python       | 3.11          | 3.14           |
+| ONNX         | 1.18          | 1.24           |
+| ONNX Runtime | 1.22          | 1.32           |
+| PyTorch      | 2.10          | 2.16           |
+| TorchAO      | 0.18          | 0.18           |
+| safetensors  | 0.5           | 0.8            |
+| NumPy        | 1.26          | 2.5            |
+
+Newer versions are allowed but not yet tested.
+
+## Platforms
+
+| Platform           | Status                                            |
+| ------------------ | ------------------------------------------------- |
+| Windows, x86-64    | Tested                                            |
+| Linux, x86-64      | Tested                                            |
+| Google Colab       | Notebooks tested locally, not on Google's servers |
+| macOS, ARM, mobile | Not tested                                        |
+
+An ONNX file that runs on a desktop may still use operators that a mobile runtime lacks. Test on the device.
+
+## About TorchAO
+
+TorchAO still receives fixes and support for new PyTorch versions, but its maintainers are [moving new development](https://github.com/pytorch/ao) into PyTorch and other projects. The INT8 method depends on it. If it is discontinued, that method will need a replacement; ONNX, FP16 and BF16 results are not affected.
+
+## Not implemented
+
+INT4, INT2 and INT3, mixed precision, GPTQ, AWQ, NF4, GGUF export, FP8, NVFP4, quantization-aware training, GPU execution for ONNX, resuming interrupted runs, and distributed runs.

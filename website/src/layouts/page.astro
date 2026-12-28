@@ -1,0 +1,128 @@
+---
+import { ArrowLeft, ArrowRight } from "@lucide/astro";
+import type { MarkdownHeading } from "astro";
+
+import { NavList } from "@/components/nav-list";
+import Toc from "@/components/toc.astro";
+import Base from "@/layouts/base.astro";
+import { repository, toNavigation, type Page } from "@/lib/navigation";
+
+interface Props {
+  page: Page;
+  pages: Page[];
+  headings: MarkdownHeading[];
+}
+
+const { page, pages, headings } = Astro.props;
+const index = pages.findIndex(({ href }) => href === page.href);
+const [previous, next] = [pages[index - 1], pages[index + 1]];
+---
+
+<Base title={page.title} description={page.description} current={page.href}>
+  <div class="mx-auto grid max-w-[88rem] px-4 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12 lg:px-6 xl:grid-cols-[14rem_minmax(0,1fr)_14rem]">
+    <aside class="hidden lg:block">
+      <nav
+        aria-label="Documentation"
+        class="sticky top-14 -ml-3 max-h-[calc(100dvh-3.5rem)] overflow-y-auto py-8"
+      >
+        <NavList sections={toNavigation(pages)} current={page.href} />
+      </nav>
+    </aside>
+    <main
+      id="content"
+      tabindex="-1"
+      class="mx-auto w-full max-w-3xl min-w-0 py-8 outline-none lg:py-12"
+    >
+      <article class="prose" data-pagefind-body>
+        {page.kind === "docs" && (
+          <>
+            <h1 data-pagefind-meta="title">{page.title}</h1>
+            <p class="text-muted-foreground text-xl leading-8">{page.description}</p>
+          </>
+        )}
+        <slot />
+      </article>
+      <footer class="mt-16 border-t pt-6 text-sm">
+        <nav aria-label="Previous and next page" class="flex justify-between gap-4">
+          {previous && (
+            <a href={previous.href} class="flex items-center gap-2 font-medium hover:underline">
+              <ArrowLeft class="size-4 shrink-0" aria-hidden="true" />
+              {previous.title}
+            </a>
+          )}
+          {next && (
+            <a
+              href={next.href}
+              class="ml-auto flex items-center gap-2 text-right font-medium hover:underline"
+            >
+              {next.title}
+              <ArrowRight class="size-4 shrink-0" aria-hidden="true" />
+            </a>
+          )}
+        </nav>
+        <p class="text-muted-foreground mt-8">
+          <a
+            href={`${repository}/blob/main/${page.source}`}
+            class="hover:text-foreground underline underline-offset-4"
+          >
+            View this page on GitHub
+          </a>
+        </p>
+      </footer>
+    </main>
+    <div class="hidden xl:block">
+      <div class="sticky top-14 max-h-[calc(100dvh-3.5rem)] overflow-y-auto py-12">
+        <Toc headings={headings} />
+      </div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  // Copy buttons are added by script because they do nothing without it.
+  const icon = (paths: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+  const copyIcon = icon(
+    '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  );
+  const doneIcon = icon('<path d="M20 6 9 17l-5-5"/>');
+
+  for (const pre of document.querySelectorAll<HTMLPreElement>(".prose pre")) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "relative";
+    pre.replaceWith(wrapper);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className =
+      "bg-muted text-muted-foreground hover:text-foreground absolute top-2 right-2 grid size-8 cursor-pointer place-items-center rounded-md transition-colors";
+    button.ariaLabel = "Copy code";
+    button.innerHTML = copyIcon;
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(pre.textContent?.trimEnd() ?? "");
+      } catch {
+        return;
+      }
+      button.innerHTML = doneIcon;
+      button.ariaLabel = "Copied";
+      setTimeout(() => {
+        button.innerHTML = copyIcon;
+        button.ariaLabel = "Copy code";
+      }, 2000);
+    });
+    wrapper.append(pre, button);
+  }
+
+  // Wide tables scroll inside their own focusable region instead of moving the page.
+  for (const table of document.querySelectorAll<HTMLTableElement>(".prose table")) {
+    const region = document.createElement("div");
+    region.className = "table-scroll";
+    table.replaceWith(region);
+    region.append(table);
+    if (region.scrollWidth > region.clientWidth) {
+      region.tabIndex = 0;
+      region.role = "region";
+      region.ariaLabel = "Scrollable table";
+    }
+  }
+</script>

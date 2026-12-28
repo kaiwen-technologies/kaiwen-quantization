@@ -1,0 +1,59 @@
+---
+title: Artifacts
+description: What is in the output directory, and how to check and load it.
+section: Guides
+order: 7
+---
+
+| File                                | Content                                                                            |
+| ----------------------------------- | ---------------------------------------------------------------------------------- |
+| `model.onnx` or `model.safetensors` | The quantized model. Large ONNX models also have a data file.                      |
+| `manifest.json`                     | How it was made: source hash, method, settings, library versions, hardware, status |
+| `report.json`, `report.md`          | Measurements and gate results                                                      |
+| `SHA256SUMS`                        | Checksums of all files above                                                       |
+
+Manifests contain no file paths, user names, host names or data samples. They do contain the model name, layer names, and hashes of your data files.
+
+## Publishing in one step
+
+Files are written to a hidden directory next to the target and renamed at the end. If anything fails, no output appears. An existing directory is never changed, so choose a new name for each run.
+
+## Checking
+
+```bash
+kquant verify outputs/int8
+```
+
+This compares every file with its checksum, looks for missing or extra files, reloads the model and runs one inference. For PyTorch artifacts, add `--factory my_model.py:MyModel`.
+
+On Linux you can check the files without the toolkit:
+
+```bash
+cd outputs/int8 && sha256sum -c SHA256SUMS
+```
+
+Checksums reveal damaged or edited files. They do not prove who created an artifact, since anyone who can change the model can also change the checksums.
+
+## Loading
+
+ONNX artifacts are ordinary models for ONNX Runtime. You can also load them with a checksum test:
+
+```python
+model = kq.load("outputs/int8")
+outputs = model({"features": batch})
+model.close()
+```
+
+PyTorch artifacts hold weights only. The architecture comes from your adapter:
+
+```python
+model = kq.load("outputs/int8", MyModel())
+```
+
+Weights are stored as safetensors, so loading them cannot run code. TorchAO's support for this is still marked as a prototype. Keep the original model, and use the library versions from the manifest if a later version cannot read the file.
+
+## Comparing later
+
+```bash
+kquant compare model.onnx outputs/int8
+```
