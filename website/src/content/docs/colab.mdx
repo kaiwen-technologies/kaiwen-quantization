@@ -1,0 +1,21 @@
+---
+title: Google Colab
+description: Run the toolkit in a notebook without installing anything locally.
+section: Start
+order: 4
+---
+
+| Notebook                                                                                                                                          | What it shows                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| [ONNX static INT8](https://colab.research.google.com/github/kaiwen-technologies/kaiwen-quantization/blob/main/notebooks/onnx_int8.ipynb)          | Calibration, an accuracy limit, and the report         |
+| [Custom PyTorch model](https://colab.research.google.com/github/kaiwen-technologies/kaiwen-quantization/blob/main/notebooks/custom_pytorch.ipynb) | An adapter for your own module and an automatic search |
+
+Both create their own small model and data, so you can run them from top to bottom and then swap in your files. A CPU runtime is enough.
+
+## Keeping results
+
+Files in a Colab runtime disappear with it. Set `USE_DRIVE = True` in the third step to write to your Google Drive instead. Colab asks for permission, and nothing is uploaded anywhere else.
+
+## Tested so far
+
+The notebooks are executed from start to finish in a local Jupyter kernel. They have not yet been run on Google's servers, where preinstalled library versions can differ. If a cell fails there, run `kquant(["doctor"])` and include its output in your report.

@@ -1,0 +1,33 @@
+# Dynamic INT8. Needs no calibration data.
+#   kquant quantize recipes/onnx-dynamic-int8.toml
+schema_version = 1
+
+[model]
+path = "../outputs/onnx/model.onnx"
+
+[model.shapes]
+features = [1, 256]
+
+[quantization]
+method = "onnx-dynamic-int8"
+exclude = ["head"]
+
+[evaluation]
+data = "../outputs/onnx/evaluation.npz"
+batch_size = 100
+
+[runtime]
+threads = 1
+
+[benchmark]
+warmup = 20
+iterations = 400
+
+[gates]
+max_size_ratio = 0.3
+
+[gates.metrics.accuracy]
+max_decrease = 0.01
+
+[output]
+directory = "../outputs/onnx/recipe-dynamic-int8"

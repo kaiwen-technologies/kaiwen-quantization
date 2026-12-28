@@ -1,0 +1,57 @@
+---
+title: Choosing a method
+description: Which method fits your model, and what to expect from it.
+section: Guides
+order: 1
+---
+
+## Short answer
+
+| Your model                                               | Start with                   |
+| -------------------------------------------------------- | ---------------------------- |
+| ONNX, mostly convolutions                                | `onnx-static-int8`           |
+| ONNX transformer or LSTM, no calibration data            | `onnx-dynamic-int8`          |
+| ONNX, latency matters and you have representative inputs | `onnx-static-int8`           |
+| PyTorch, must stay in PyTorch                            | `torch-int8-weight-only`     |
+| PyTorch on a GPU                                         | `torch-bf16` or `torch-fp16` |
+
+If the model can be exported to ONNX and speed on a CPU is the goal, try ONNX first.
+
+## Smaller is not always faster
+
+All methods reduce size. Only some reduce latency, and it depends on the processor.
+
+- **Static INT8** runs integer kernels from start to finish. It usually brings the largest speedup on a CPU.
+- **Dynamic INT8** also computes in integers, but measures the range of each input at run time. That cost weighs more in small models.
+- **INT8 weight-only** converts weights back to floating point while running. It saves memory, not computation, and can be slower.
+- **FP16 and BF16** halve the size. Many CPUs have no fast path for them, so they can be several times slower there. GPUs handle them well.
+
+Measure on the hardware you will deploy to. The [benchmarking guide](/guides/benchmarking/) explains how.
+
+## What stays in float32
+
+INT8 methods convert particular layers and leave the rest alone.
+
+- `onnx-dynamic-int8` converts `MatMul`, `Gemm`, `LSTM` and `Gather` with constant weights. It skips convolutions, because ONNX Runtime recommends static quantization for those.
+- `onnx-static-int8` converts `Conv`, `ConvTranspose`, `MatMul` and `Gemm`.
+- `torch-int8-weight-only` converts `nn.Linear`. Embeddings, convolutions and recurrent layers stay as they are. So do the input projections inside `nn.MultiheadAttention`, which PyTorch stores as a plain parameter.
+
+The report shows the share of weights that was converted as **coverage**. Set `min_coverage` in `[gates]` to be told when it is lower than you expect.
+
+## Keeping sensitive layers
+
+If quality drops too far, leave out the first or last layers. Patterns match the names shown by `kquant inspect`.
+
+```toml
+[quantization]
+method = "onnx-dynamic-int8"
+exclude = ["head", "decoder.*"]
+```
+
+A pattern that matches nothing is an error, so a typo cannot pass unnoticed. FP16 and BF16 convert the whole model and do not accept exclusions.
+
+Static quantization first simplifies the graph, which can merge an excluded layer into its neighbour. You get an error in that case; set `optimize_graph = false` to keep the layers apart.
+
+## Per-channel weights
+
+`per_channel = true` gives each output channel its own scale. It often helps convolutions and wide layers, and adds a little size. It applies to the ONNX methods; TorchAO already works per row.

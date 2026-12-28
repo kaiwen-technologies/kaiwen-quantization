@@ -1,0 +1,99 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kaiwen-quantization"
+dynamic = ["version"]
+description = "Quantize, evaluate and gate ONNX and PyTorch models with reproducible artifacts."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Kaiwen Technologies" }]
+keywords = ["quantization", "onnx", "pytorch", "int8", "benchmark", "model-optimization"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Typing :: Typed",
+]
+dependencies = ["numpy>=1.26", "psutil>=6.0"]
+
+[project.optional-dependencies]
+onnx = ["onnx>=1.18", "onnxruntime>=1.22"]
+torch = ["safetensors>=0.5", "torch>=2.10", "torchao>=0.18"]
+
+[project.scripts]
+kquant = "kaiwen_quantization.cli:main"
+
+[project.urls]
+Documentation = "https://quantization.kaiwen.com.tr"
+Repository = "https://github.com/kaiwen-technologies/kaiwen-quantization"
+Issues = "https://github.com/kaiwen-technologies/kaiwen-quantization/issues"
+Changelog = "https://github.com/kaiwen-technologies/kaiwen-quantization/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+  "mypy>=2.5",
+  "pytest>=9.2",
+  "pytest-cov>=7.1",
+  "ruff>=0.17",
+]
+
+[tool.hatch.version]
+path = "src/kaiwen_quantization/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kaiwen_quantization"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/examples", "/recipes", "/CHANGELOG.md", "/SECURITY.md"]
+
+[tool.uv]
+required-version = ">=0.11"
+
+# PyPI's Linux torch wheels bundle CUDA. Development and CI use CPU wheels.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["website"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM", "RUF", "PTH", "PL"]
+ignore = ["PLR0913", "PLR2004", "PLC0415"]
+
+[tool.ruff.lint.per-file-ignores]
+"examples/**" = ["RUF012"]
+"tests/**" = ["S101", "PLR0915", "S603", "E402"]
+
+[tool.mypy]
+strict = true
+packages = ["kaiwen_quantization"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["onnxruntime.*", "torchao.*", "psutil.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["gpu: requires a CUDA device"]

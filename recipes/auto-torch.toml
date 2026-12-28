@@ -1,0 +1,21 @@
+# Try every PyTorch method and keep the smallest one that passes.
+#   kquant auto recipes/auto-torch.toml --trust-code
+schema_version = 1
+
+[model]
+factory = "../examples/custom_torch.py:SequenceClassifier"
+
+[auto]
+candidates = ["torch-int8-weight-only", "torch-fp16", "torch-bf16"]
+max_candidates = 3
+time_budget_s = 300
+objective = "size"
+
+[runtime]
+threads = 4
+
+[gates.metrics.macro_f1]
+max_decrease = 0.01
+
+[output]
+directory = "../outputs/torch/auto"

@@ -1,0 +1,45 @@
+---
+title: Kaiwen Quantization
+description: Shrink ONNX and PyTorch models, measure what changed, and reject the result when quality drops too far.
+section: Start
+order: 1
+---
+
+Kaiwen Quantization is a small Python toolkit around existing quantization libraries. It adds the steps that are easy to skip: checking that the saved model reloads, comparing it with the original on the same inputs, and recording how it was made.
+
+```bash
+kquant quantize model.onnx --method onnx-dynamic-int8 --output outputs/int8
+```
+
+You get a directory with the quantized model, a manifest, checksums and a report.
+
+## What happens in a run
+
+1. The model and the method are checked against your environment. Unsupported combinations stop here.
+2. The original model is measured and evaluated.
+3. The model is quantized, saved, and reloaded from disk.
+4. Names, types and shapes of all inputs and outputs are compared with the original.
+5. Size, latency and your task metrics are compared, and your limits are applied.
+6. The artifact appears in the output directory in one step. Nothing is overwritten.
+
+## Passed, failed, unverified
+
+Every run ends in one of three states.
+
+| Status     | Meaning                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| Passed     | Every limit holds, including at least one on a task metric such as accuracy or word error rate.         |
+| Failed     | At least one limit is broken. The artifact is kept so that you can look at it, and is marked as failed. |
+| Unverified | No task metric was checked. The model runs, but nobody knows whether it is still good.                  |
+
+A smaller model that loads is not the same as a model that works, so a run without a task metric never counts as passed.
+
+## What it is not
+
+There is no model hub, server, graphical interface or training loop, and no model weights are included. Only the methods in the [compatibility matrix](/reference/compatibility/) exist. INT4, GPTQ, AWQ, GGUF, FP8 and quantization-aware training are not implemented.
+
+## Where to go next
+
+- [Install the package](/installation/), then follow the [quickstart](/quickstart/).
+- Not sure which method fits? Read [choosing a method](/guides/choosing-a-method/).
+- For your own PyTorch model, write a [custom adapter](/guides/custom-adapters/).

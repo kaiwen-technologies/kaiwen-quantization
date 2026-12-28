@@ -1,0 +1,59 @@
+---
+title: Troubleshooting
+description: Common messages and what to do about them.
+section: Project
+order: 1
+---
+
+Start with `kquant doctor`. It shows versions, hardware and why a method is unavailable.
+
+## The quantized model is slower
+
+This is common for small models, for `torch-int8-weight-only`, and for FP16 or BF16 on a CPU. See [choosing a method](/guides/choosing-a-method/). Also set `--threads`: too many threads can hide a real improvement.
+
+## Quality dropped too far
+
+1. For static INT8, check that calibration inputs are real and preprocessed as in production.
+2. Set `per_channel = true` for ONNX methods.
+3. Exclude the first and last layers.
+4. Try `percentile` or `entropy` calibration, or a dynamic method.
+
+## "finds no quantizable float32 layer"
+
+The method does not cover the operators in this model, or their weights are not constants. Purely convolutional ONNX models need `onnx-static-int8`. Run `kquant inspect` to see what each method can convert.
+
+## "the model already contains quantized operators"
+
+Start from the original floating-point model. Quantizing twice only loses precision.
+
+## "exclude pattern matches no quantizable layer"
+
+Names are case sensitive and must match in full, so use `encoder.*` rather than `encoder`. Copy them from `kquant inspect`.
+
+## "graph optimization fused excluded layer(s)"
+
+Set `optimize_graph = false` under `[quantization]`.
+
+## "output already exists"
+
+Existing directories are never changed. Choose another name or remove the old directory yourself.
+
+## "calibration batch does not match the model inputs"
+
+Array names in the `.npz` file must equal the input names of the model, without extra arrays.
+
+## "output has NaN or infinity"
+
+The values exceed the range of the format. FP16 only reaches 65,504. Use BF16, or an INT8 method.
+
+## "this configuration runs Python code"
+
+The file points to a Python factory or evaluator. Read that code, then add `--trust-code`.
+
+## Weights do not fit the model
+
+The adapter builds a different architecture from the one that created the artifact. Use the same code and settings.
+
+## Reporting a problem
+
+Open an [issue](https://github.com/kaiwen-technologies/kaiwen-quantization/issues) with the command, the full message and the output of `kquant doctor`. Leave out private models and data. For security problems, follow the [security policy](/security/).

@@ -221,3 +221,18 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Website
+node_modules/
+website/.astro/
+website/dist/
+website/test-results/
+website/playwright-report/
+!website/src/lib/
+
+# Local quantization outputs and model weights
+/outputs/
+*.onnx
+*.onnx.data
+*.safetensors
+*.npz

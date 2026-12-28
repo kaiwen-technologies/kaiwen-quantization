@@ -1,0 +1,21 @@
+---
+import { render } from "astro:content";
+
+import Layout from "@/layouts/page.astro";
+import { getPages } from "@/lib/navigation";
+
+export async function getStaticPaths() {
+  const pages = await getPages();
+  return pages.map((page) => ({
+    params: { slug: page.href.slice(1, -1) || undefined },
+    props: { page, pages },
+  }));
+}
+
+const { page, pages } = Astro.props;
+const { Content, headings } = await render(page.entry);
+---
+
+<Layout page={page} pages={pages} headings={headings}>
+  <Content />
+</Layout>

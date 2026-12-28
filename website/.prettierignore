@@ -1,0 +1,8 @@
+dist
+.astro
+pnpm-lock.yaml
+src/generated
+src/content/docs/reference/api.md
+src/content/docs/reference/cli.md
+test-results
+playwright-report

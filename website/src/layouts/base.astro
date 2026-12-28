@@ -1,0 +1,86 @@
+---
+import "@/styles/global.css";
+
+import GithubIcon from "@/components/github-icon.astro";
+import Logo from "@/components/logo.astro";
+import { MobileNav } from "@/components/mobile-nav";
+import { Search } from "@/components/search";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { getPages, repository, toNavigation } from "@/lib/navigation";
+
+interface Props {
+  title: string;
+  description: string;
+  current: string;
+  indexed?: boolean;
+}
+
+const { title, description, current, indexed = true } = Astro.props;
+const name = "Kaiwen Quantization";
+const heading = title === name ? name : `${title} | ${name}`;
+const canonical = new URL(current, Astro.site);
+const sections = toNavigation(await getPages());
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{heading}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={heading} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    {indexed ? <link rel="canonical" href={canonical} /> : <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      // Runs before first paint so that the page never flashes the wrong theme.
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem("theme");
+        } catch {}
+        const dark =
+          saved === "dark" ||
+          (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+      })();
+    </script>
+  </head>
+  <body>
+    <a
+      href="#content"
+      class="bg-foreground text-background sr-only z-50 rounded-md px-3 py-2 text-sm focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+    >
+      Skip to content
+    </a>
+    <header class="bg-background sticky top-0 z-40 border-b">
+      <div class="mx-auto flex h-14 max-w-[88rem] items-center gap-2 px-4 lg:px-6">
+        <div class="-ml-2 lg:hidden">
+          <MobileNav client:load sections={sections} current={current} />
+        </div>
+        <a
+          href="/"
+          class="flex items-center gap-2 rounded-sm text-sm font-semibold whitespace-nowrap"
+        >
+          <Logo />
+          <span class="max-[24rem]:sr-only">{name}</span>
+        </a>
+        <div class="ml-auto flex items-center gap-2">
+          <Search client:load />
+          <ThemeToggle client:load />
+          <a
+            href={repository}
+            aria-label="GitHub repository"
+            title="GitHub repository"
+            class="text-muted-foreground hover:text-foreground hidden size-8 items-center justify-center rounded-md transition-colors sm:flex"
+          >
+            <GithubIcon />
+          </a>
+        </div>
+      </div>
+    </header>
+    <slot />
+  </body>
+</html>

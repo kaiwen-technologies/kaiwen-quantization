@@ -1,0 +1,81 @@
+---
+title: Evaluation and gates
+description: Define what counts as good enough, and let the toolkit enforce it.
+section: Guides
+order: 4
+---
+
+A gate is a limit that the quantized model must respect. There are no default limits, because the right ones depend on your task.
+
+## Task metrics
+
+```toml
+[gates.metrics.wer]
+max_increase = 0.01
+
+[gates.metrics.accuracy]
+max_decrease = 0.005
+min = 0.9
+```
+
+| Limit          | Compares                                                                  |
+| -------------- | ------------------------------------------------------------------------- |
+| `max_increase` | Quantized value minus original value. For errors, where lower is better.  |
+| `max_decrease` | Original value minus quantized value. For scores, where higher is better. |
+| `min`, `max`   | The quantized value alone.                                                |
+
+Differences are absolute. With metrics stored as fractions, `0.01` means one percentage point.
+
+## Where metrics come from
+
+For classification, a labelled file is enough. The predicted class is the highest value on the last axis, and you get `accuracy` and `macro_f1`.
+
+```toml
+[evaluation]
+data = "evaluation.npz"
+labels = "labels"
+output = "logits"
+```
+
+For anything else, point to a function. It receives `predict` and returns numbers:
+
+```toml
+[evaluation]
+evaluator = "evaluate.py:speech"
+```
+
+```python
+from kaiwen_quantization.evaluation.metrics import wer
+
+
+def speech(predict):
+    hypotheses = [decode(predict({"audio": clip})["tokens"]) for clip in clips]
+    return {"wer": wer(references, hypotheses)}
+```
+
+A configuration that runs Python code needs `--trust-code`. Read the file before you use the option on something you did not write.
+
+PyTorch adapters define `evaluate` themselves.
+
+## Resource limits
+
+```toml
+[gates]
+max_size_mb = 150
+max_size_ratio = 0.3
+max_latency_ratio = 1.0
+min_coverage = 0.9
+min_sqnr_db = 20
+```
+
+Ratios compare the quantized model with the original. `max_latency_ratio` uses the median, and timing varies between runs, so leave some room.
+
+`min_sqnr_db` checks how closely the raw outputs match on the example inputs. It is useful for catching a broken model, but it says nothing about your task. Resource and output limits alone leave the status at **unverified**.
+
+## In automation
+
+`kquant quantize` exits with 3 when a gate fails. Add `--strict` to also stop on unverified results.
+
+```bash
+kquant quantize run.toml --strict
+```

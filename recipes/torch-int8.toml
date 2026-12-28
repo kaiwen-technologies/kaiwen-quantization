@@ -1,0 +1,23 @@
+# TorchAO INT8 weight-only for a custom model. The factory runs Python code:
+#   kquant quantize recipes/torch-int8.toml --trust-code
+schema_version = 1
+
+[model]
+factory = "../examples/custom_torch.py:SequenceClassifier"
+
+[quantization]
+method = "torch-int8-weight-only"
+exclude = ["head"]
+
+[runtime]
+threads = 4
+
+[gates]
+# nn.MultiheadAttention input projections are not nn.Linear and stay float32.
+max_size_ratio = 0.6
+
+[gates.metrics.accuracy]
+max_decrease = 0.01
+
+[output]
+directory = "../outputs/torch/recipe-int8"

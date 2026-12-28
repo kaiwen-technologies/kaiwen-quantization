@@ -1,0 +1,153 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The tested commit is the head of the pull request, not a temporary merge commit.
+  COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+  UV_VERSION: "0.13.7"
+  UV_PYTHON_PREFERENCE: only-managed
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - name: Verify the commit
+        run: test "$(git rev-parse HEAD)" = "$COMMIT"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --locked --all-extras
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync mypy
+      - name: Reference pages are up to date
+        run: uv run --no-sync python scripts/generate_reference.py --check
+
+  test:
+    name: test (${{ matrix.os }}, ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --locked --all-extras --python ${{ matrix.python }}
+      - run: uv run --no-sync pytest --cov --cov-report=term
+
+  lowest-versions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv venv --python 3.11
+      - run: uv pip install --resolution lowest-direct -e ".[onnx,torch]" "pytest>=9.2"
+      - run: uv pip list
+      - run: uv run --no-sync pytest
+
+  examples:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --locked --all-extras
+      - name: ONNX example and recipes
+        run: |
+          uv run --no-sync python examples/onnx_classifier.py
+          uv run --no-sync kquant quantize recipes/onnx-static-int8.toml --strict
+          uv run --no-sync kquant quantize recipes/onnx-dynamic-int8.toml --strict
+          uv run --no-sync kquant verify outputs/onnx/recipe-static-int8
+      - name: PyTorch recipe
+        run: uv run --no-sync kquant quantize recipes/torch-int8.toml --trust-code --strict
+      - name: Notebooks
+        run: |
+          uv pip install nbclient==0.11.0 ipykernel==7.4.0 nbformat==5.11.1
+          uv run --no-sync python scripts/run_notebooks.py
+
+  package:
+    name: package (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Build twice and compare
+        run: |
+          uv build --out-dir dist
+          uv build --out-dir rebuilt
+          for file in dist/kaiwen_quantization-*; do cmp "$file" "rebuilt/$(basename "$file")"; done
+      - run: uv run --no-project --python 3.12 scripts/check_dist.py dist
+      - run: uvx twine@7.0.0 check --strict dist/*.whl dist/*.tar.gz
+      - name: Install wheel and sdist into clean environments
+        run: bash scripts/smoke_test.sh dist/*.whl dist/*.tar.gz
+
+  website:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: website/package.json
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm lint
+      - run: pnpm build
+      - run: pnpm links
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm test

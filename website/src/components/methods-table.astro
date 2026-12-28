@@ -1,0 +1,30 @@
+---
+import methods from "@/generated/methods.json";
+
+const label = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+---
+
+<table>
+  <thead>
+    <tr>
+      <th>Method</th>
+      <th>Precision</th>
+      <th>Calibration</th>
+      <th>CPU</th>
+      <th>CUDA</th>
+    </tr>
+  </thead>
+  <tbody>
+    {methods.map((method) => (
+      <tr>
+        <td>
+          <code>{method.name}</code>
+        </td>
+        <td>{label(method.precision)}</td>
+        <td>{method.calibration ? "Required" : "Not used"}</td>
+        <td>{label(method.devices.cpu)}</td>
+        <td>{label(method.devices.cuda)}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>

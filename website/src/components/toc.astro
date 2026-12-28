@@ -1,0 +1,65 @@
+---
+import type { MarkdownHeading } from "astro";
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+
+const headings = Astro.props.headings.filter(({ depth }) => depth === 2 || depth === 3);
+---
+
+{headings.length > 1 && (
+  <nav aria-label="On this page" class="text-sm">
+    <p class="font-semibold">On this page</p>
+    <ul class="mt-2 border-l">
+      {headings.map(({ depth, slug, text }) => (
+        <li>
+          <a
+            href={`#${slug}`}
+            data-toc
+            class:list={[
+              "text-muted-foreground hover:text-foreground aria-[current=true]:border-foreground aria-[current=true]:text-foreground -ml-px block border-l border-transparent py-1 transition-colors",
+              depth === 3 ? "pl-6" : "pl-3",
+            ]}
+          >
+            {text}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+)}
+
+<script>
+  // Marks the last heading that has scrolled past the header.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-toc]")];
+  const targets = links.flatMap((link) => {
+    const heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    return heading ? [{ link, heading }] : [];
+  });
+
+  function update() {
+    const passed = targets.filter(({ heading }) => heading.getBoundingClientRect().top < 120);
+    const current = passed.at(-1) ?? targets[0];
+    for (const target of targets) {
+      target.link.setAttribute("aria-current", String(target === current));
+    }
+  }
+
+  if (targets.length) {
+    let queued = false;
+    addEventListener(
+      "scroll",
+      () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          update();
+        });
+      },
+      { passive: true },
+    );
+    update();
+  }
+</script>

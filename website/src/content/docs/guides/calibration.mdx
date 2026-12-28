@@ -1,0 +1,54 @@
+---
+title: Calibration
+description: Give static quantization representative inputs to measure.
+section: Guides
+order: 3
+---
+
+Static quantization fixes the range of every intermediate value in advance. It finds those ranges by running your calibration inputs through the model.
+
+## Preparing the data
+
+Save one array per model input. The first axis counts samples.
+
+```python
+import numpy as np
+
+np.savez("calibration.npz", features=features[:256])
+```
+
+```toml
+[calibration]
+data = "calibration.npz"
+batch_size = 16
+max_batches = 128
+method = "minmax"
+```
+
+- Use real inputs, preprocessed exactly as in production. Random noise gives wrong ranges.
+- Cover the variety you expect: quiet and loud audio, short and long texts, dark and bright images.
+- A few hundred samples are usually enough. More data mostly costs time and memory.
+
+Arrays with Python objects are rejected, because loading them could run code.
+
+## Calibration methods
+
+| Method       | Behaviour                                                           |
+| ------------ | ------------------------------------------------------------------- |
+| `minmax`     | Uses the full observed range. Fast, but one outlier can stretch it. |
+| `percentile` | Ignores the most extreme values.                                    |
+| `entropy`    | Picks the range that loses the least information. Slowest.          |
+
+Start with `minmax`. Try the others if quality is too low.
+
+## Keep evaluation data separate
+
+Measuring quality on the calibration samples makes the result look better than it is. If both settings point to identical files, the run stops with an error.
+
+## From Python
+
+Pass any iterable of dictionaries:
+
+```python
+model = kq.OnnxModel("model.onnx", calibration=[{"features": batch} for batch in batches])
+```

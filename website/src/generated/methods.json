@@ -1,0 +1,57 @@
+[
+  {
+    "name": "onnx-dynamic-int8",
+    "framework": "ONNX",
+    "precision": "int8 weights, dynamic uint8 activations",
+    "summary": "MatMul, Gemm, LSTM and Gather. No calibration data.",
+    "calibration": false,
+    "devices": {
+      "cpu": "tested",
+      "cuda": "unsupported"
+    }
+  },
+  {
+    "name": "onnx-static-int8",
+    "framework": "ONNX",
+    "precision": "int8 weights and activations (QDQ)",
+    "summary": "Conv, ConvTranspose, MatMul and Gemm. Needs calibration data.",
+    "calibration": true,
+    "devices": {
+      "cpu": "tested",
+      "cuda": "unsupported"
+    }
+  },
+  {
+    "name": "torch-int8-weight-only",
+    "framework": "PyTorch",
+    "precision": "int8 weights, floating-point activations",
+    "summary": "nn.Linear layers through TorchAO.",
+    "calibration": false,
+    "devices": {
+      "cpu": "tested",
+      "cuda": "experimental"
+    }
+  },
+  {
+    "name": "torch-fp16",
+    "framework": "PyTorch",
+    "precision": "float16",
+    "summary": "Whole-model conversion.",
+    "calibration": false,
+    "devices": {
+      "cpu": "tested",
+      "cuda": "experimental"
+    }
+  },
+  {
+    "name": "torch-bf16",
+    "framework": "PyTorch",
+    "precision": "bfloat16",
+    "summary": "Whole-model conversion.",
+    "calibration": false,
+    "devices": {
+      "cpu": "tested",
+      "cuda": "experimental"
+    }
+  }
+]

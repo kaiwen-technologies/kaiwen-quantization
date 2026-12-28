@@ -1,0 +1,4 @@
+# SVGO 4.1.0 still asks for versions with published advisories. Remove once SVGO updates.
+overrides:
+  "svgo>css-select": ^7.0.0
+  "svgo>css-what": ^8.1.0
