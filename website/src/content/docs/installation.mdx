@@ -7,12 +7,10 @@ order: 2
 
 You need Python 3.11 to 3.14 on Windows or Linux.
 
-## From source
-
-Version 0.1.0 is not on PyPI yet. Until it is, install from the repository:
+## From PyPI
 
 ```bash
-pip install "kaiwen-quantization[onnx] @ git+https://github.com/kaiwen-technologies/kaiwen-quantization@main"
+pip install "kaiwen-quantization[onnx]"
 ```
 
 Replace `onnx` with `torch` for the PyTorch backend, or use `onnx,torch` for both. Without an extra you get the command line and metrics, but no backend.
@@ -22,7 +20,7 @@ Replace `onnx` with `torch` for the PyTorch backend, or use `onnx,torch` for bot
 | `onnx`  | ONNX and ONNX Runtime            |
 | `torch` | PyTorch, TorchAO and safetensors |
 
-For reproducible installs, replace `main` with a commit hash.
+For reproducible installs, pin the version, for example `kaiwen-quantization[onnx]==0.1.0`.
 
 ## PyTorch on Linux
 
