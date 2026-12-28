@@ -30,7 +30,7 @@
 
 ## Needs the owner's explicit approval
 
-Merging, releases, tags, publishing to TestPyPI or PyPI, repository settings and visibility, DNS, GitHub Pages, rewriting history, and new paid services.
+Merging, releases (dating an entry in `CHANGELOG.md` publishes that version once it is on `main`), tags, repository settings and visibility, DNS, GitHub Pages, rewriting history, and new paid services.
 
 ## Verify
 
