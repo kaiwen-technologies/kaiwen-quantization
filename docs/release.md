@@ -19,7 +19,18 @@ PyPI and TestPyPI are separate sites with separate accounts. On each of them:
 
 The project is created by the first upload. No API tokens are needed. Do not create any.
 
-There is no manual approval, so whoever can push to `main` can publish. Protect the branch. To add an approval later, set a required reviewer on the `pypi` environment in the repository settings.
+There is no manual approval, so whoever can merge into `main` can publish. To add an approval later, set a required reviewer on the `pypi` environment in the repository settings.
+
+## Protection
+
+Two repository rulesets guard releases:
+
+- **`main`**: changes arrive through a pull request, and all CI and security checks must pass. Force pushes and deletion are blocked. No review is required, so a single maintainer can merge.
+- **Version tags (`v*`)**: existing tags cannot be moved or deleted. The release workflow can still create new ones.
+
+The rule for `main` lists every check by name. After renaming, adding or removing a job in `ci.yml` or `security.yml`, or changing its matrix, update the list under Settings, Rules, Rulesets. Otherwise a pull request waits for a check that never runs, or a new check is not enforced.
+
+GitHub also scans pushes for secrets, opens pull requests for vulnerable dependencies, and accepts private vulnerability reports.
 
 ## Release a version
 
@@ -30,7 +41,7 @@ There is no manual approval, so whoever can push to `main` can publish. Protect 
    uv run python scripts/prepare_release.py 0.1.1
    ```
 
-3. Commit, and merge into `main`.
+3. Open a pull request with the change, and merge it when all checks have passed.
 
 The workflow then runs these steps, and stops at the first failure:
 

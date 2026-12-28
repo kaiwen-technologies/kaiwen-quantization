@@ -3,9 +3,11 @@ import "@/styles/global.css";
 
 import GithubIcon from "@/components/github-icon.astro";
 import Logo from "@/components/logo.astro";
+import PypiIcon from "@/components/pypi-icon.astro";
 import { MobileNav } from "@/components/mobile-nav";
 import { Search } from "@/components/search";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { pypi, version } from "@/lib/package";
 import { getPages, repository, toNavigation } from "@/lib/navigation";
 
 interface Props {
@@ -70,6 +72,15 @@ const sections = toNavigation(await getPages());
         <div class="ml-auto flex items-center gap-2">
           <Search client:load />
           <ThemeToggle client:load />
+          <a
+            href={pypi}
+            aria-label={`Version ${version} on PyPI`}
+            title={`Version ${version} on PyPI`}
+            class="text-muted-foreground hover:text-foreground hidden h-8 items-center gap-1.5 rounded-md px-2 text-sm transition-colors sm:flex"
+          >
+            <PypiIcon />
+            {version}
+          </a>
           <a
             href={repository}
             aria-label="GitHub repository"

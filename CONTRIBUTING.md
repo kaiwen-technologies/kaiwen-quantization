@@ -49,7 +49,7 @@ pnpm test
 
 ## Pull requests
 
-- Create a branch from `main` and use a short prefix such as `feat/`, `fix/` or `docs/`.
+- `main` accepts changes only through pull requests with passing checks. Create a branch from it and use a short prefix such as `feat/`, `fix/` or `docs/`.
 - Write commit messages in the style of [Conventional Commits](https://www.conventionalcommits.org/).
 - Add a test for every change in behaviour, and a line in `CHANGELOG.md` when users will notice it.
 - Describe how you checked the change. If something was not tested, say so.
