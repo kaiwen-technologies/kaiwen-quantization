@@ -11,7 +11,7 @@ const read = (file) => {
   return html.get(file);
 };
 
-const problems = [];
+const problems = pages.length ? [] : ["dist/ has no pages; run pnpm build"];
 let internal = 0;
 const external = new Set();
 
